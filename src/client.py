@@ -3,10 +3,10 @@ import time
 import sys
 
 def main():
-    HOST = '10.0.3.2'
+    HOST = '10.0.3.2'	# relay server
     PORT = 9999
     NUM_MSGS = 5
-    SIZE = 64
+    SIZE = 64		# byte
 
     msg = b'A' * SIZE
 

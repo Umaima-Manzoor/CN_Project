@@ -1,5 +1,5 @@
 import os
-import subprocess
+import subprocess	# for shell commands and output/error
 import time
 
 SUDO_USER = os.environ.get('SUDO_USER', os.environ.get('USER', 'umaima'))
@@ -12,12 +12,10 @@ SIZES = [64, 1024, 16384]
 RTTS = [20, 100, 200]
 REPEATS = [1, 2, 3]
 
-# WHAT: Timeout increased to 1200 seconds (20 minutes)
-# WHY: Prevents subprocess timeout on high-latency 16KB E2E runs traversing 4 network hops
-def run_cmd(cmd, timeout=1200):
+def run_cmd(cmd, timeout=1200):	# 20 min
     result = subprocess.run(
         cmd, shell=True, capture_output=True, text=True, timeout=timeout
-    )
+    )	# runs command like on command line
     return result.stdout.strip(), result.stderr.strip()
 
 def get_completed_tests():
@@ -25,7 +23,7 @@ def get_completed_tests():
     if os.path.exists(RESULTS_FILE):
         with open(RESULTS_FILE, "r") as f:
             for line in f:
-                parts = line.strip().split(",")
+                parts = line.strip().split(",")		# mode, size, rtt, rep
                 if len(parts) >= 4 and parts[0] in MODES:
                     try:
                         mode = parts[0]
@@ -38,7 +36,7 @@ def get_completed_tests():
     return completed
 
 def setup_topology():
-    print("=== Setting up topology ===")
+    print("Setting up topology:-")
     run_cmd(f"bash {PROJECT_DIR}/topology/setup_topology.sh")
 
 def set_delay(rtt_ms):
@@ -86,7 +84,7 @@ def run_one_test(mode, size, rtt, rep):
     time.sleep(1)
     
     server_cmd = f"ip netns exec relay python3 {PROJECT_DIR}/src/exp_server.py {mode}"
-    server_proc = subprocess.Popen(server_cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    server_proc = subprocess.Popen(server_cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)		# launches the server as asynchronous bg process - PIPE=for showing of screen
     time.sleep(2)
     
     try:
@@ -126,7 +124,7 @@ def main():
     total_tests = len(MODES) * len(SIZES) * len(RTTS) * len(REPEATS)
     count = 0
 
-    print(f"=== Running remaining tests out of {total_tests} (1000 msgs each) ===")
+    print(f"Running remaining tests out of {total_tests} (1000 msgs each):-")
 
     for mode in MODES:
         for size in SIZES:

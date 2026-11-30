@@ -1,7 +1,7 @@
 import socket
 import ssl
 import time
-from nacl.public import PrivateKey, Box
+from nacl.public import PrivateKey, Box		# cryptography lib - generates and holds a secret key for encrytpion
 from nacl.utils import random
 
 def main():
@@ -13,11 +13,11 @@ def main():
     msg = b'A' * SIZE
 
     client_sk = PrivateKey.generate()
-    server_pk = PrivateKey.generate().public_key
+    server_pk = PrivateKey.generate().public_key	# fake public key of server
     box = Box(client_sk, server_pk)
 
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context.check_hostname = False
+    context.check_hostname = False		# server name=relay but connecting to IP address - verification would fail
     context.verify_mode = ssl.CERT_NONE
     context.minimum_version = ssl.TLSVersion.TLSv1_3
 
@@ -32,9 +32,9 @@ def main():
     end_tls = time.perf_counter()
     tls_ms = (end_tls - start_tls) * 1000
 
-    start_e2e = time.perf_counter()
-    nonce = random(Box.NONCE_SIZE)
-    encrypted_msg = box.encrypt(msg, nonce)
+    start_e2e = time.perf_counter()		# only to calculate time
+    nonce = random(Box.NONCE_SIZE)		# 24 bytes
+    encrypted_msg = box.encrypt(msg, nonce)	
     end_e2e = time.perf_counter()
     e2e_ms = (end_e2e - start_e2e) * 1000
 
@@ -48,7 +48,7 @@ def main():
     print(f"  Encrypted size:  {len(encrypted_msg)} bytes")
     print(f"  E2E overhead:    {len(encrypted_msg) - len(msg)} bytes")
 
-    for i in range(NUM_MSGS):
+    for i in range(NUM_MSGS):			# actual use
         nonce = random(Box.NONCE_SIZE)
         start = time.perf_counter()
         encrypted = box.encrypt(msg, nonce)

@@ -10,9 +10,9 @@ def main():
 
     msg = b'A' * SIZE
 
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context.check_hostname = False
-    context.verify_mode = ssl.CERT_NONE
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)	# tells python that this is a client - verifying the cert
+    context.check_hostname = False	# server name=relay but connecting to IP address - verification would fail
+    context.verify_mode = ssl.CERT_NONE		# cert is self-signed not CA
     context.minimum_version = ssl.TLSVersion.TLSv1_3
 
     start_tcp = time.perf_counter()

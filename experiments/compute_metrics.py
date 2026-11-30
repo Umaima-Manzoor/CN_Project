@@ -1,6 +1,6 @@
 import os
 import csv
-import statistics
+import statistics	# for mean and sd
 
 SUDO_USER = os.environ.get('SUDO_USER', os.environ.get('USER', 'umaima'))
 PROJECT_DIR = f"/home/{SUDO_USER}/CN_Project"
@@ -14,7 +14,7 @@ def main():
 
     data = {}
     with open(RESULTS_CSV, "r") as f:
-        reader = csv.DictReader(f)
+        reader = csv.DictReader(f)	# as a single dict with first row as keys
         for row in reader:
             key = (row['mode'], int(row['size']), int(row['rtt']))
             if key not in data:
@@ -40,9 +40,9 @@ def main():
 
     summary_rows = []
 
-    print("\n" + "="*95)
+    print("\n")
     print(f"{'MODE':<10} | {'SIZE':<6} | {'TARGET RTT':<10} | {'TOTAL HS (ms)':<18} | {'AVG RTT (ms)':<18} | {'OVERHEAD (B)':<12}")
-    print("="*95)
+    print("\n")
 
     for (mode, size, rtt), metrics in sorted(data.items(), key=lambda x: (x[0][0], x[0][1], x[0][2])):
         ths_m, ths_s = calc_stats(metrics['total_hs'])
@@ -66,7 +66,7 @@ def main():
             'overhead': int(ovh_m)
         })
 
-    print("="*95 + "\n")
+    print("\n")
 
     with open(SUMMARY_CSV, "w", newline="") as f:
         writer = csv.writer(f)

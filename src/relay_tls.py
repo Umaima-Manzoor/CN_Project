@@ -1,11 +1,11 @@
 import socket
-import ssl
+import ssl	# encryption lib
 
 def main():
     HOST = '0.0.0.0'
     PORT = 9998
 
-    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)	# tls config object for a server - presenting a certificate
     context.load_cert_chain(
         certfile='../certs/server.crt',
         keyfile='../certs/server.key'
@@ -21,7 +21,7 @@ def main():
     raw_conn, addr = server.accept()
     print(f"[RELAY-TLS] TCP connection from {addr}")
 
-    conn = context.wrap_socket(raw_conn, server_side=True)
+    conn = context.wrap_socket(raw_conn, server_side=True)	# wrapping conn in TLS
     print(f"[RELAY-TLS] TLS handshake done! Version: {conn.version()}")
 
     while True:

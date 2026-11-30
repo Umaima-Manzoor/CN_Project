@@ -3,22 +3,20 @@ import ssl
 import time
 import sys
 
-# WHAT: Helper to receive exact byte count over TCP
-# WHY: Prevents incomplete reads for large packets (e.g. 16KB)
-def recv_exact(sock, n):
-    data = bytearray()
+def recv_exact(sock, n):	# n=no of bytes required
+    data = bytearray()		# create a buffer
     while len(data) < n:
-        chunk = sock.recv(n - len(data))
+        chunk = sock.recv(n - len(data))	# remaining bytes
         if not chunk:
             break
-        data.extend(chunk)
-    return bytes(data)
+        data.extend(chunk)	# appending to the buffer
+    return bytes(data)	
 
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'plaintext'
     size = int(sys.argv[2]) if len(sys.argv) > 2 else 64
     count = int(sys.argv[3]) if len(sys.argv) > 3 else 5
-    is_recipient = (len(sys.argv) > 4 and sys.argv[4] == 'recipient')
+    is_recipient = (len(sys.argv) > 4 and sys.argv[4] == 'recipient')	# checks if this process is acting as client 2 (mode 3 - e2e)
 
     ports = {'plaintext': 9999, 'tls': 9998, 'e2e': 9997}
     HOST = '10.0.3.2'
@@ -57,7 +55,7 @@ def main():
         from nacl.public import PrivateKey, Box
         from nacl.utils import random
 
-        # Reproducible complementary Curve25519 keypairs for ECDH key agreement
+        # generating fixed private keys 
         sk1 = PrivateKey(b'\x01' * 32)
         pk1 = sk1.public_key
         sk2 = PrivateKey(b'\x02' * 32)
@@ -70,30 +68,28 @@ def main():
             box = Box(sk1, pk2)
         end_e2e = time.perf_counter()
 
-        # Overhead measurement (24B nonce + 16B Poly1305 MAC tag = 40 bytes)
-        nonce = random(Box.NONCE_SIZE)
-        enc_test = box.encrypt(msg, nonce)
+        # Overhead measurement
+        nonce = random(Box.NONCE_SIZE)		# 24 bytes
+        enc_test = box.encrypt(msg, nonce)	# encryption and authentication	= 16 bytes
         e2e_ms = (end_e2e - start_e2e) * 1000
         e2e_overhead = len(enc_test) - len(msg)
 
     if not is_recipient:
         total_handshake = tcp_ms + tls_ms + e2e_ms
-        print(f"HANDSHAKE:tcp={tcp_ms:.3f}:tls={tls_ms:.3f}:e2e={e2e_ms:.3f}:total={total_handshake:.3f}", flush=True)
+        print(f"HANDSHAKE:tcp={tcp_ms:.3f}:tls={tls_ms:.3f}:e2e={e2e_ms:.3f}:total={total_handshake:.3f}", flush=True)	# showing output on screen immediately
         print(f"OVERHEAD:{e2e_overhead}", flush=True)
 
-    # Message Transmission Loop
     rtts = []
 
     if mode == 'e2e' and is_recipient:
         # Client 2 (Recipient): Echoes back decrypted and re-encrypted payload
-        enc_len = size + 40
+        enc_len = size + 40	# e2e overhead
         for _ in range(count):
             enc_data = recv_exact(sock, enc_len)
             if not enc_data:
                 break
             decrypted = box.decrypt(enc_data)
-            # Send back same message
-            reply_nonce = random(Box.NONCE_SIZE)
+            reply_nonce = random(Box.NONCE_SIZE)	# Send back same message
             reply_enc = box.encrypt(decrypted, reply_nonce)
             sock.sendall(reply_enc)
     else:

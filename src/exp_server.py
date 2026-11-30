@@ -3,9 +3,7 @@ import ssl
 import sys
 import os
 
-# WHAT: Calculate dynamic absolute path to certs directory relative to this script's location
-# WHY: Allows server to run reliably regardless of current working directory
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))		# current dir
 CERTS_DIR = os.path.join(SCRIPT_DIR, "..", "certs")
 CERT_FILE = os.path.join(CERTS_DIR, "server.crt")
 KEY_FILE = os.path.join(CERTS_DIR, "server.key")
@@ -16,15 +14,6 @@ PORTS = {
     'tls': 9998,
     'e2e': 9997
 }
-
-def recv_exact(sock, nbytes):
-    data = bytearray()
-    while len(data) < nbytes:
-        packet = sock.recv(nbytes - len(data))
-        if not packet:
-            return None
-        data.extend(packet)
-    return bytes(data)
 
 def handle_plaintext(conn):
     try:
@@ -38,7 +27,7 @@ def handle_plaintext(conn):
     finally:
         conn.close()
 
-def handle_tls(conn):
+def handle_tls(conn):		# python handles automatic encryption/decryption
     try:
         while True:
             data = conn.recv(65536)
@@ -67,12 +56,12 @@ def handle_e2e(conn):
             except Exception:
                 pass
 
-        import threading
-        t1 = threading.Thread(target=relay, args=(c1, c2))
+        import threading	# recv is a blocking call
+        t1 = threading.Thread(target=relay, args=(c1, c2))	# thread forwarding traffic to c1 to c2
         t2 = threading.Thread(target=relay, args=(c2, c1))
         t1.start()
         t2.start()
-        t1.join()
+        t1.join()	# waiting for client to finish
         t2.join()
     except Exception:
         pass
@@ -86,7 +75,7 @@ def main():
     server_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server_sock.bind((HOST, port))
-    server_sock.listen(5)
+    server_sock.listen(5)	# we have only 2 clients
 
     if mode in ['tls', 'e2e']:
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
