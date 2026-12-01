@@ -47,7 +47,7 @@ def run():
     print("TLS 1.3 Handshake completed successfully!")
     print(f"Cipher Suite: {tls_sock.cipher()}")		# encyption details
     
-     try:
+    try:
         payload = b'A' * 64
         send_frame(tls_sock, payload)
         print(f"client1 (tls) sent > {payload[:20]}... ({len(payload)} bytes)")
