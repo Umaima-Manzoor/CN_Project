@@ -61,7 +61,7 @@ ip netns exec relay ip link set veth-relay up
 ip netns exec observer ip link set veth-obs up
 
 echo "Enabling IP forwarding on routers:-"
-ip netns exec r1 sysctl -w net.ipv4.ip_forward=1	# modifying kernet param to enable forwarding
+ip netns exec r1 sysctl -w net.ipv4.ip_forward=1	# modifying kernel param to enable forwarding
 ip netns exec r2 sysctl -w net.ipv4.ip_forward=1
 
 echo "Configuring routes:-"	# adding in routing tables
