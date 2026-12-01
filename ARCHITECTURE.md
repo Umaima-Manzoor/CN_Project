@@ -1,6 +1,6 @@
 # Architecture and Addressing Plan
 
-![Topology](report/figures/fig_topology_diagram.png)
+![Topology](report/figures/topology.png)
 
 ## Devices (Linux network namespaces)
 

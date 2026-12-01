@@ -23,10 +23,11 @@ src/          exp_server.py, exp_client.py   benchmark relay and client (all mod
               relay_tls.py, client_tls.py    interactive TLS demo
               relay_e2e.py, client_e2e.py    interactive E2E demo
 topology/     setup_topology.sh, set_delay.sh
-captures/     generate_captures.sh and .pcapng traces
+captures/     generate_captures.sh, .pcapng traces, screenshots/
 experiments/  run_experiments.py, compute_metrics.py, results.csv
 certs/        CA, server certificate, client keys, pinned fingerprints
-report/       make_report.py, Technical_Report.docx / .pdf, figures
+report/       make_report.py, Technical_Report.md / .docx / .pdf, fast_logo.jpg, figures
+"CN Project Proposal (Revised)" .docx / .pdf   project proposal
 ```
 
 ## Requirements
@@ -37,7 +38,7 @@ Linux with root access (network namespaces and `tc netem`), Python 3, OpenSSL, t
 sudo apt install -y python3 python3-pip openssl tshark iproute2
 sudo apt install -y python3-nacl python3-psutil
 # only needed to rebuild the report
-sudo apt install -y python3-matplotlib python3-docx
+sudo apt install -y python3-matplotlib python3-docx python3-pil libreoffice
 ```
 
 Clone to `~/CN_Project` (the capture script expects this path).
@@ -156,14 +157,12 @@ The 200 ms runs take the longest. Run on an otherwise idle machine.
 
 ## 7. Rebuild the report
 
-Put the university logo at `report/fast_logo.png`, then:
-
 ```bash
 python3 report/make_report.py
 libreoffice --headless --convert-to pdf --outdir report report/Technical_Report.docx
 ```
 
-Tables and graphs are generated from `experiments/results.csv`. Rebuilding overwrites the `.docx`, so add screenshots after the last rebuild.
+The script reads `experiments/results.csv` and `captures/screenshots/`, uses the logo at `report/fast_logo.jpg`, and writes the figures, `report/Technical_Report.md` and `report/Technical_Report.docx`. Make text changes in `make_report.py`, because rebuilding overwrites both report files.
 
 ## Troubleshooting
 
