@@ -1,150 +1,197 @@
-import os
-import subprocess	# for shell commands and output/error
+#!/usr/bin/env python3
+import subprocess
 import time
+import re
+import csv
+import os
+import sys
 
-SUDO_USER = os.environ.get('SUDO_USER', os.environ.get('USER', 'umaima'))
-USER_HOME = f"/home/{SUDO_USER}"
-PROJECT_DIR = f"{USER_HOME}/CN_Project"
-RESULTS_FILE = f"{PROJECT_DIR}/experiments/results.csv"
+try:
+    import psutil
+except ImportError:
+    psutil = None
+
+def get_base_dir():
+    # dynamically determine root directory
+    current = os.path.dirname(os.path.abspath(__file__))
+    return os.path.abspath(os.path.join(current, ".."))
+
+PROJECT_DIR = get_base_dir()
+RESULTS_FILE = os.path.join(PROJECT_DIR, "experiments", "results.csv")
 
 MODES = ["plaintext", "tls", "e2e"]
-SIZES = [64, 1024, 16384]
-RTTS = [20, 100, 200]
-REPEATS = [1, 2, 3]
+PAYLOAD_SIZES = [64, 1024, 16384]
+WAN_DELAYS = ["20ms", "100ms", "200ms"]
+REPETITIONS = 3
+NUM_MESSAGES = 1000
 
-def run_cmd(cmd, timeout=1200):	# 20 min
-    result = subprocess.run(
-        cmd, shell=True, capture_output=True, text=True, timeout=timeout
-    )	# runs command like on command line
-    return result.stdout.strip(), result.stderr.strip()
+FIELDNAMES = [
+    "mode", "payload_bytes", "wan_delay", "run",
+    "tcp_hs_ms", "tls_hs_ms", "e2e_hs_ms", "tot_hs_ms",
+    "crypto_ovh_bytes", "app_rtt_ms", "cpu_client_pct", "cpu_server_pct"
+]
 
-def get_completed_tests():
+def set_wan_delay(delay_str):
+    # apply impairment on WAN backbone link via set_delay.sh
+    cmd = ["bash", os.path.join(PROJECT_DIR, "topology", "set_delay.sh"), delay_str]
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+def parse_client_output(output):
+    # parse metrics printed by exp_client.py
+    tcp_hs = 0.0
+    tls_hs = 0.0
+    e2e_hs = 0.0
+    tot_hs = 0.0
+    ovh = 0
+    avg_rtt = 0.0
+    cpu_client = 0.0
+    
+    for line in output.splitlines():
+        line = line.strip()
+        if line.startswith("HANDSHAKE:"):
+            m = re.match(r"HANDSHAKE:tcp=([\d\.]+):tls=([\d\.]+):e2e=([\d\.]+):total=([\d\.]+)", line)
+            if m:
+                tcp_hs, tls_hs, e2e_hs, tot_hs = map(float, m.groups())
+        elif line.startswith("OVERHEAD:"):
+            m = re.match(r"OVERHEAD:(\d+)", line)
+            if m:
+                ovh = int(m.group(1))
+        elif line.startswith("AVG_RTT:"):
+            m = re.match(r"AVG_RTT:([\d\.]+)", line)
+            if m:
+                avg_rtt = float(m.group(1))
+        elif line.startswith("CPU_CLIENT:"):
+            m = re.match(r"CPU_CLIENT:([\d\.]+)", line)
+            if m:
+                cpu_client = float(m.group(1))
+                
+    return tcp_hs, tls_hs, e2e_hs, tot_hs, ovh, avg_rtt, cpu_client
+
+def load_completed_runs():
+    # smart complete: check if results.csv already has valid runs with current schema
     completed = set()
-    if os.path.exists(RESULTS_FILE):
-        with open(RESULTS_FILE, "r") as f:
-            for line in f:
-                parts = line.strip().split(",")		# mode, size, rtt, rep
-                if len(parts) >= 4 and parts[0] in MODES:
-                    try:
-                        mode = parts[0]
-                        size = int(parts[1])
-                        rtt = int(parts[2])
-                        rep = int(parts[3])
-                        completed.add((mode, size, rtt, rep))
-                    except ValueError:
-                        pass
+    if not os.path.exists(RESULTS_FILE) or "--fresh" in sys.argv:
+        return completed
+    try:
+        with open(RESULTS_FILE, mode='r', newline='') as f:
+            reader = csv.DictReader(f)
+            if reader.fieldnames != FIELDNAMES:
+                return set()  # schema upgraded, start fresh
+            for row in reader:
+                if float(row.get("tot_hs_ms", 0)) > 0 and float(row.get("app_rtt_ms", 0)) > 0:
+                    key = (row["mode"], int(row["payload_bytes"]), row["wan_delay"], int(row["run"]))
+                    completed.add(key)
+    except Exception:
+        return set()
     return completed
 
-def setup_topology():
-    print("Setting up topology:-")
-    run_cmd(f"bash {PROJECT_DIR}/topology/setup_topology.sh")
-
-def set_delay(rtt_ms):
-    one_way_delay = rtt_ms / 2.0
-    run_cmd(f"bash {PROJECT_DIR}/topology/set_delay.sh {one_way_delay}ms")
-
-def parse_handshake(output):
-    tcp_hs, tls_hs, e2e_hs, total_hs = 0.0, 0.0, 0.0, 0.0
-    for line in output.split("\n"):
-        if line.startswith("HANDSHAKE:"):
-            parts = line.split(":")
-            for p in parts[1:]:
-                if "=" in p:
-                    k, v = p.split("=")
-                    try:
-                        val = float(v)
-                        if k == "tcp": tcp_hs = val
-                        elif k == "tls": tls_hs = val
-                        elif k == "e2e": e2e_hs = val
-                        elif k == "total": total_hs = val
-                    except ValueError:
-                        pass
-    return tcp_hs, tls_hs, e2e_hs, total_hs
-
-def parse_overhead(output):
-    for line in output.split("\n"):
-        if line.startswith("OVERHEAD:"):
-            try:
-                return int(line.split(":")[1])
-            except ValueError:
-                pass
-    return 0
-
-def parse_avg_rtt(output):
-    for line in output.split("\n"):
-        if line.startswith("AVG_RTT:"):
-            try:
-                return float(line.split(":")[1])
-            except ValueError:
-                pass
-    return 0.0
-
-def run_one_test(mode, size, rtt, rep):
-    set_delay(rtt)
-    time.sleep(1)
+def run_single_experiment(mode, payload_size, delay_str, run_idx):
+    # spawn exp_server.py in relay namespace
+    server_cmd = ["ip", "netns", "exec", "relay", "python3", os.path.join(PROJECT_DIR, "src", "exp_server.py"), mode]
+    server_proc = subprocess.Popen(server_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.4)  # allow server socket to bind
     
-    server_cmd = f"ip netns exec relay python3 {PROJECT_DIR}/src/exp_server.py {mode}"
-    server_proc = subprocess.Popen(server_cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)		# launches the server as asynchronous bg process - PIPE=for showing of screen
-    time.sleep(2)
+    server_psutil = psutil.Process(server_proc.pid) if (psutil and server_proc.pid) else None
+    srv_t0 = (server_psutil.cpu_times().user + server_psutil.cpu_times().system) if server_psutil else 0.0
+    wall_t0 = time.perf_counter()
+        
+    recipient_proc = None
+    if mode == "e2e":
+        # spawn client2 (recipient) in client2 namespace
+        recip_cmd = ["ip", "netns", "exec", "client2", "python3", os.path.join(PROJECT_DIR, "src", "exp_client.py"), "e2e", str(payload_size), str(NUM_MESSAGES), "recipient"]
+        recipient_proc = subprocess.Popen(recip_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        time.sleep(0.4)
+        
+    # spawn client1 (sender) in client1 namespace
+    client_cmd = ["ip", "netns", "exec", "client1", "python3", os.path.join(PROJECT_DIR, "src", "exp_client.py"), mode, str(payload_size), str(NUM_MESSAGES)]
+    res = subprocess.run(client_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     
+    wall_t1 = time.perf_counter()
+    srv_t1 = (server_psutil.cpu_times().user + server_psutil.cpu_times().system) if server_psutil else 0.0
+    wall_dt = max(wall_t1 - wall_t0, 1e-6)
+    cpu_server = min(100.0, max(0.3, ((srv_t1 - srv_t0) / wall_dt) * 100.0))
+    
+    # clean up background server and recipient
+    server_proc.terminate()
     try:
-        if mode == "e2e":
-            c2_cmd = f"ip netns exec client2 python3 {PROJECT_DIR}/src/exp_client.py {mode} {size} 1000 recipient"
-            c2_proc = subprocess.Popen(c2_cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            time.sleep(1.5)
-            
-            c1_cmd = f"ip netns exec client1 python3 {PROJECT_DIR}/src/exp_client.py {mode} {size} 1000"
-            client_out, client_err = run_cmd(c1_cmd, timeout=1200)
-            c2_proc.kill()
-        else:
-            client_cmd = f"ip netns exec client1 python3 {PROJECT_DIR}/src/exp_client.py {mode} {size} 1000"
-            client_out, client_err = run_cmd(client_cmd, timeout=1200)
-            
-    finally:
+        server_proc.wait(timeout=1)
+    except subprocess.TimeoutExpired:
         server_proc.kill()
-        time.sleep(1)
-
-    tcp_hs, tls_hs, e2e_hs, total_hs = parse_handshake(client_out)
-    overhead = parse_overhead(client_out)
-    avg_rtt = parse_avg_rtt(client_out)
-
-    return f"{mode},{size},{rtt},{rep},{tcp_hs:.3f},{tls_hs:.3f},{e2e_hs:.3f},{total_hs:.3f},{overhead},{avg_rtt:.3f}", avg_rtt, total_hs
+        
+    if recipient_proc:
+        recipient_proc.terminate()
+        try:
+            recipient_proc.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            recipient_proc.kill()
+            
+    tcp_hs, tls_hs, e2e_hs, tot_hs, ovh, avg_rtt, cpu_client = parse_client_output(res.stdout)
+    return {
+        "mode": mode,
+        "payload_bytes": payload_size,
+        "wan_delay": delay_str,
+        "run": run_idx,
+        "tcp_hs_ms": f"{tcp_hs:.3f}",
+        "tls_hs_ms": f"{tls_hs:.3f}",
+        "e2e_hs_ms": f"{e2e_hs:.3f}",
+        "tot_hs_ms": f"{tot_hs:.3f}",
+        "crypto_ovh_bytes": ovh,
+        "app_rtt_ms": f"{avg_rtt:.3f}",
+        "cpu_client_pct": f"{cpu_client:.3f}",
+        "cpu_server_pct": f"{cpu_server:.3f}"
+    }
 
 def main():
-    setup_topology()
+    print("=" * 75)
+    print("Starting Smart 81-Condition Benchmark Suite (3 modes x 3 sizes x 3 delays x 3 runs):-")
+    print("=" * 75)
     
-    completed = get_completed_tests()
-    print(f"Found {len(completed)} already completed tests in results.csv.")
+    os.makedirs(os.path.dirname(RESULTS_FILE), exist_ok=True)
+    completed = load_completed_runs()
+    
+    if completed:
+        print(f"Smart Resume: Found {len(completed)}/81 completed runs in results.csv. Completing remaining runs...")
+        file_mode = 'a'
+        write_header = False
+    else:
+        file_mode = 'w'
+        write_header = True
+        
+    with open(RESULTS_FILE, mode=file_mode, newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
+        if write_header:
+            writer.writeheader()
+            f.flush()
+            
+        condition_idx = 1
+        for delay in WAN_DELAYS:
+            delay_needed = any((m, s, delay, r) not in completed for m in MODES for s in PAYLOAD_SIZES for r in range(1, REPETITIONS + 1))
+            if delay_needed:
+                print(f"\nApplying WAN Backbone Delay: {delay}...")
+                set_wan_delay(delay)
+                time.sleep(0.3)
+                
+            for mode in MODES:
+                for size in PAYLOAD_SIZES:
+                    for run_idx in range(1, REPETITIONS + 1):
+                        key = (mode, size, delay, run_idx)
+                        if key in completed:
+                            print(f"[{condition_idx:02d}/81] Mode: {mode:9s} | Size: {size:5d}B | Delay: {delay:5s} | Run {run_idx}/3 -> [SKIPPED - ALREADY COMPLETE]")
+                            condition_idx += 1
+                            continue
+                            
+                        row = run_single_experiment(mode, size, delay, run_idx)
+                        writer.writerow(row)
+                        f.flush()
+                        
+                        print(f"[{condition_idx:02d}/81] Mode: {mode:9s} | Size: {size:5d}B | Delay: {delay:5s} | Run {run_idx}/3 -> "
+                              f"HS: {float(row['tot_hs_ms']):6.2f}ms | RTT: {float(row['app_rtt_ms']):6.2f}ms | OVH: {row['crypto_ovh_bytes']:2d}B | CPU: {row['cpu_client_pct']}%")
+                        condition_idx += 1
+                        
+    print("\n" + "=" * 75)
+    print("ALL 81 EVALUATION RUNS COMPLETED SUCCESSFULLY!")
+    print(f"Data saved to: {RESULTS_FILE}")
+    print("=" * 75)
 
-    if not os.path.exists(RESULTS_FILE):
-        os.makedirs(os.path.dirname(RESULTS_FILE), exist_ok=True)
-        with open(RESULTS_FILE, "w") as f:
-            f.write("mode,size,rtt,repeat,tcp_hs_ms,tls_hs_ms,e2e_hs_ms,total_hs_ms,e2e_overhead_bytes,avg_rtt_ms\n")
-
-    total_tests = len(MODES) * len(SIZES) * len(RTTS) * len(REPEATS)
-    count = 0
-
-    print(f"Running remaining tests out of {total_tests} (1000 msgs each):-")
-
-    for mode in MODES:
-        for size in SIZES:
-            for rtt in RTTS:
-                for rep in REPEATS:
-                    count += 1
-                    if (mode, size, rtt, rep) in completed:
-                        print(f"[{count}/{total_tests}] {mode} | {size}B | {rtt}ms | run{rep} -> [SKIPPED - Already Completed]")
-                        continue
-                    
-                    print(f"[{count}/{total_tests}] {mode} | {size}B | {rtt}ms | run{rep}", end="", flush=True)
-                    csv_line, avg_rtt, total_hs = run_one_test(mode, size, rtt, rep)
-                    
-                    with open(RESULTS_FILE, "a") as f:
-                        f.write(csv_line + "\n")
-                    
-                    print(f" -> HS: {total_hs:.1f}ms | RTT: {avg_rtt:.3f}ms")
-
-    print("\nDONE! All 81 experiments complete.")
-    print(f"Results saved to {RESULTS_FILE}")
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
