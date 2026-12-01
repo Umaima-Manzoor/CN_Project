@@ -7,7 +7,7 @@ import os
 
 MAX_FRAME_LEN = 65536  # validate frame length (up to 64 KiB)
 
-# framing helpers using 4-byte length prefix (network byte order !I):-
+# framing helpers using 4-byte length prefix (network byte order !I)
 def send_frame(sock, data: bytes):
     length_prefix = struct.pack('!I', len(data))
     sock.sendall(length_prefix + data)
@@ -33,12 +33,10 @@ def recv_frame(sock) -> bytes:
     return b"".join(chunks)
 
 def get_base_dir():
-    # locate CN_Project directory dynamically
     current = os.path.dirname(os.path.abspath(__file__))
     return os.path.abspath(os.path.join(current, ".."))
 
 def run_plaintext_server(host='0.0.0.0', port=9999):
-    # plaintext echo/relay server (port 9999)
     server_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     server_sock.bind((host, port))
@@ -60,7 +58,6 @@ def run_plaintext_server(host='0.0.0.0', port=9999):
     server_sock.close()
 
 def run_tls_server(host='0.0.0.0', port=9998):
-    # tls 1.3 server with local root CA certificate (port 9998)
     base_dir = get_base_dir()
     certfile = os.path.join(base_dir, "certs", "server.crt")
     keyfile = os.path.join(base_dir, "certs", "server.key")
@@ -92,7 +89,6 @@ def run_tls_server(host='0.0.0.0', port=9998):
     server_sock.close()
 
 def run_e2e_server(host='0.0.0.0', port=9997):
-    # e2e relay server: bridges client1 (sender) and client2 (recipient) blindly
     base_dir = get_base_dir()
     certfile = os.path.join(base_dir, "certs", "server.crt")
     keyfile = os.path.join(base_dir, "certs", "server.key")
@@ -117,11 +113,11 @@ def run_e2e_server(host='0.0.0.0', port=9997):
             conn1, addr1 = server_sock.accept()
             tls_client1 = context.wrap_socket(conn1, server_side=True)
             
-            # forward client2 public key (32 bytes) to client1
+            # forward client2 public key to client1
             c2_pk = recv_frame(tls_client2)
             send_frame(tls_client1, c2_pk)
             
-            # forward client1 public key (32 bytes) to client2
+            # forward client1 public key to client2
             c1_pk = recv_frame(tls_client1)
             send_frame(tls_client2, c1_pk)
             

@@ -33,13 +33,13 @@ def run():
     certfile = os.path.join(base_dir, "certs", "server.crt")
     keyfile = os.path.join(base_dir, "certs", "server.key")
     
-    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
-    context.load_cert_chain(certfile=certfile, keyfile=keyfile)
+    context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)	# authenticating the server to connecting clients
+    context.load_cert_chain(certfile=certfile, keyfile=keyfile)	# private key and CA signed cert
     context.minimum_version = ssl.TLSVersion.TLSv1_3
     context.maximum_version = ssl.TLSVersion.TLSv1_3
     
     server_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server_sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)	# reusability for port
     server_sock.bind(('0.0.0.0', 9998))
     server_sock.listen(5)
     print("Interactive TLS 1.3 Relay listening on port 9998...")
@@ -57,7 +57,7 @@ def run():
                 send_frame(tls_conn, data)
             tls_conn.close()
             print(f"Client {addr} disconnected.")
-    except KeyboardInterrupt:
+    except Exception:
         pass
     finally:
         server_sock.close()

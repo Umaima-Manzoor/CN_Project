@@ -56,7 +56,7 @@ def run():
             tls_client1 = context.wrap_socket(conn1, server_side=True)
             print(f"Sender connected from {addr1}")
             
-            # forward keys blindly
+            # forward public keys blindly
             c2_pk = recv_frame(tls_client2)
             send_frame(tls_client1, c2_pk)
             
@@ -78,7 +78,7 @@ def run():
             tls_client1.close()
             tls_client2.close()
             print("Clients disconnected.")
-    except KeyboardInterrupt:
+    except Exception:
         pass
     finally:
         server_sock.close()

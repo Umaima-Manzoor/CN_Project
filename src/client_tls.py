@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import socket
-import ssl
+import ssl		# for security
 import struct
 import os
 import sys
@@ -34,7 +34,7 @@ def run():
     base_dir = get_base_dir()
     cafile = os.path.join(base_dir, "certs", "ca.crt")
     
-    context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=cafile)
+    context = ssl.create_default_context(ssl.Purpose.SERVER_AUTH, cafile=cafile)	# configure the context to verify a server's identity - trust certificates only from local root cA
     context.minimum_version = ssl.TLSVersion.TLSv1_3
     context.maximum_version = ssl.TLSVersion.TLSv1_3
     context.check_hostname = True
@@ -45,24 +45,18 @@ def run():
     raw_sock.connect((server_ip, server_port))
     tls_sock = context.wrap_socket(raw_sock, server_hostname='relay')
     print("TLS 1.3 Handshake completed successfully!")
-    print(f"Cipher Suite: {tls_sock.cipher()}")
-    print("Type messages to send (or 'exit' to quit):-")
+    print(f"Cipher Suite: {tls_sock.cipher()}")		# encyption details
     
-    try:
-        while True:
-            msg = input("client1 (tls) > ")
-            if msg.strip().lower() == 'exit':
-                break
-            if not msg:
-                continue
-            send_frame(tls_sock, msg.encode('utf-8'))
-            resp = recv_frame(tls_sock)
-            print(f"server echo > {resp.decode('utf-8', errors='replace')}")
-    except KeyboardInterrupt:
-        pass
+     try:
+        payload = b'A' * 64
+        send_frame(tls_sock, payload)
+        print(f"client1 (tls) sent > {payload[:20]}... ({len(payload)} bytes)")
+        
+        resp = recv_frame(tls_sock)
+        print(f"server echo > {resp[:20]}... ({len(resp)} bytes)")
     finally:
         tls_sock.close()
-        print("\nConnection closed.")
+        print("Connection closed.")
 
 if __name__ == '__main__':
     run()
