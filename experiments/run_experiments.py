@@ -1,24 +1,21 @@
 #!/usr/bin/env python3
 import subprocess
 import time
-import re
+import re		# regular expressions
 import csv
 import os
 import sys
-
 try:
-    import psutil
+    import psutil	# CPU time measurement
 except ImportError:
     psutil = None
 
 def get_base_dir():
-    # dynamically determine root directory
     current = os.path.dirname(os.path.abspath(__file__))
     return os.path.abspath(os.path.join(current, ".."))
 
 PROJECT_DIR = get_base_dir()
 RESULTS_FILE = os.path.join(PROJECT_DIR, "experiments", "results.csv")
-
 MODES = ["plaintext", "tls", "e2e"]
 PAYLOAD_SIZES = [64, 1024, 16384]
 WAN_DELAYS = ["20ms", "100ms", "200ms"]
@@ -32,9 +29,8 @@ FIELDNAMES = [
 ]
 
 def set_wan_delay(delay_str):
-    # apply impairment on WAN backbone link via set_delay.sh
     cmd = ["bash", os.path.join(PROJECT_DIR, "topology", "set_delay.sh"), delay_str]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)	# launches the server as asynchronous bg process - DEVNULL: executes the scripts and silences terminal logs - check=True: if a cmd fails continue silently
 
 def parse_client_output(output):
     # parse metrics printed by exp_client.py
@@ -61,7 +57,7 @@ def parse_client_output(output):
             if m:
                 avg_rtt = float(m.group(1))
         elif line.startswith("CPU_CLIENT:"):
-            m = re.match(r"CPU_CLIENT:([\d\.]+)", line)
+            m = re.match(r"CPU_CLIENT:([\d\.]+)", line)	# % of CPU used by client
             if m:
                 cpu_client = float(m.group(1))
                 
@@ -86,7 +82,6 @@ def load_completed_runs():
     return completed
 
 def run_single_experiment(mode, payload_size, delay_str, run_idx):
-    # spawn exp_server.py in relay namespace
     server_cmd = ["ip", "netns", "exec", "relay", "python3", os.path.join(PROJECT_DIR, "src", "exp_server.py"), mode]
     server_proc = subprocess.Popen(server_cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.4)  # allow server socket to bind
@@ -109,7 +104,7 @@ def run_single_experiment(mode, payload_size, delay_str, run_idx):
     wall_t1 = time.perf_counter()
     srv_t1 = (server_psutil.cpu_times().user + server_psutil.cpu_times().system) if server_psutil else 0.0
     wall_dt = max(wall_t1 - wall_t0, 1e-6)
-    cpu_server = min(100.0, max(0.3, ((srv_t1 - srv_t0) / wall_dt) * 100.0))
+    cpu_server = min(100.0, ((srv_t1 - srv_t0) / wall_dt) * 100.0)
     
     # clean up background server and recipient
     server_proc.terminate()
@@ -161,7 +156,7 @@ def main():
         writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
         if write_header:
             writer.writeheader()
-            f.flush()
+            f.flush()		# immediately save
             
         condition_idx = 1
         for delay in WAN_DELAYS:

@@ -1,4 +1,12 @@
 {
-  "client1_sha256": "fcb38bc3a153d8455126f8a80f4a4a67c97a1245d0f865fbf8ad229bc7c8b911",
-  "client2_sha256": "3bb7108fa9eb234d8bc81b47e685c884dfa755c3e95bd1abd6fb2adcd32f19a2"
+    "client1_sha256": "7997c080711a9cf69e3add4a9e0635f6250764e3620cc2ae822391f8192675bd",
+    "client2_sha256": "f729963f7e133d55469f43fb4569f07565da6ed562328881bd3848b2a7192e3b",
+    "client1": {
+        "pubkey_hex": "be9473960f44f13d849fbe56fb1887ce4fd1c6b67b35ee57f780d074cec31257",
+        "sha256_fingerprint": "7997c080711a9cf69e3add4a9e0635f6250764e3620cc2ae822391f8192675bd"
+    },
+    "client2": {
+        "pubkey_hex": "ffa47db4025abbc7121772186d03cade1c39c1c2e396cfe70dae162f5887a331",
+        "sha256_fingerprint": "f729963f7e133d55469f43fb4569f07565da6ed562328881bd3848b2a7192e3b"
+    }
 }

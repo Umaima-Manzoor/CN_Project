@@ -43,7 +43,7 @@ ip netns exec r1 ip addr add 10.0.1.1/24 dev br0	# gateway
 echo "Assigning IP addresses:-"
 ip netns exec client1 ip addr add 10.0.1.2/24 dev veth-c1
 ip netns exec client2 ip addr add 10.0.1.3/24 dev veth-c2
-ip netns exec r1 ip addr add 10.0.2.1/30 dev veth-r1b
+ip netns exec r1 ip addr add 10.0.2.1/30 dev veth-r1b		# only 2 hosts 
 ip netns exec r2 ip addr add 10.0.2.2/30 dev veth-r2b
 ip netns exec r2 ip addr add 10.0.3.1/24 dev veth-r2r		# relay ka gateway
 ip netns exec relay ip addr add 10.0.3.2/24 dev veth-relay
