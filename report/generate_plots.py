@@ -38,78 +38,94 @@ COLOR_OBS   = '#9467bd'   # observer purple
 
 
 def plot_fig1_topology():
-    # Figure 1: Multi-Hop Subnet Namespace Topology & Routing Layout
-    fig, ax = plt.subplots(figsize=(8.5, 4.8))
+    """Figure 1: Multi-Hop Subnet Namespace Topology & Routing Layout """
+    fig, ax = plt.subplots(figsize=(11.5, 5.8))
     ax.axis('off')
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
 
-    # subnet a box
-    rect_a = patches.FancyBboxPatch((0.03, 0.48), 0.28, 0.46, boxstyle="round,pad=0.02",
+    # ------------------ Subnet A: Client LAN ------------------
+    rect_a = patches.FancyBboxPatch((0.02, 0.44), 0.22, 0.48, boxstyle="round,pad=0.015",
                                     facecolor='#e8f4f8', edgecolor='#1f77b4', linewidth=1.5)
     ax.add_patch(rect_a)
-    ax.text(0.17, 0.90, "Subnet A: 10.0.1.0/24\n(Local Client LAN)", ha='center', va='top',
-            fontweight='bold', color='#1f77b4', fontsize=10)
+    ax.text(0.13, 0.88, "Subnet A: 10.0.1.0/24\n(Local Client LAN)", ha='center', va='center',
+            fontweight='bold', color='#1f77b4', fontsize=9.5)
 
-    # client1 and client2 boxes
-    ax.text(0.17, 0.72, "client1 (10.0.1.2/24)\n[veth-c1 <-> br0]", ha='center', va='center',
-            bbox=dict(boxstyle="square,pad=0.3", facecolor='white', edgecolor='#1f77b4'))
-    ax.text(0.17, 0.55, "client2 (10.0.1.3/24)\n[veth-c2 <-> br0]", ha='center', va='center',
-            bbox=dict(boxstyle="square,pad=0.3", facecolor='white', edgecolor='#1f77b4'))
+    ax.text(0.13, 0.71, "client1 (10.0.1.2/24)\n[veth-c1 <-> br0]", ha='center', va='center',
+            bbox=dict(boxstyle="square,pad=0.35", facecolor='white', edgecolor='#1f77b4'), fontsize=8.5)
+    ax.text(0.13, 0.54, "client2 (10.0.1.3/24)\n[veth-c2 <-> br0]", ha='center', va='center',
+            bbox=dict(boxstyle="square,pad=0.35", facecolor='white', edgecolor='#1f77b4'), fontsize=8.5)
 
-    # router 1 box
-    rect_r1 = patches.FancyBboxPatch((0.36, 0.48), 0.18, 0.46, boxstyle="round,pad=0.02",
-                                     facecolor='#f0f0f0', edgecolor='#555555', linewidth=1.5)
+    # ------------------ Router 1 ------------------
+    rect_r1 = patches.FancyBboxPatch((0.26, 0.44), 0.16, 0.48, boxstyle="round,pad=0.015",
+                                     facecolor='#f5f5f5', edgecolor='#444444', linewidth=1.5)
     ax.add_patch(rect_r1)
-    ax.text(0.45, 0.90, "Router 1 (r1)\nIP Forwarding", ha='center', va='top',
-            fontweight='bold', color='#333333', fontsize=10)
-    ax.text(0.45, 0.72, "br0: 10.0.1.1/24\nveth-r1b: 10.0.2.1/30", ha='center', va='center', fontsize=8.5)
+    ax.text(0.34, 0.88, "Router 1 (r1)\nIP Forwarding", ha='center', va='center',
+            fontweight='bold', color='#222222', fontsize=9.5)
+    ax.text(0.34, 0.63, "Interfaces:\n• br0: 10.0.1.1/24\n• veth-r1b: 10.0.2.1/30",
+            ha='center', va='center', bbox=dict(boxstyle="square,pad=0.3", facecolor='white', edgecolor='#cccccc'), fontsize=8.0)
 
-    # subnet b (transit wan)
-    ax.annotate('', xy=(0.59, 0.71), xytext=(0.54, 0.71),
-                arrowprops=dict(arrowstyle='<->', color='#d62728', lw=2.5))
-    ax.text(0.565, 0.78, "Subnet B (WAN)\n10.0.2.0/30\n(netem: 20ms delay)", ha='center', va='center',
-            color='#d62728', fontweight='bold', fontsize=8)
+    # ------------------ Subnet B (WAN Transit Zone) ------------------
+    rect_wan = patches.FancyBboxPatch((0.44, 0.50), 0.14, 0.36, boxstyle="round,pad=0.01",
+                                      facecolor='#ffebee', edgecolor='#d32f2f', linewidth=1.2, linestyle='--')
+    ax.add_patch(rect_wan)
+    ax.text(0.51, 0.76, "Subnet B (WAN)\n10.0.2.0/30", ha='center', va='center',
+            color='#c62828', fontweight='bold', fontsize=8.5)
+    ax.annotate('', xy=(0.57, 0.61), xytext=(0.45, 0.61),
+                arrowprops=dict(arrowstyle='<->', color='#d32f2f', lw=2.0))
+    ax.text(0.51, 0.55, "netem: 20ms delay", ha='center', va='center',
+            color='#b71c1c', fontweight='bold', fontsize=7.5)
 
-    # router 2 box
-    rect_r2 = patches.FancyBboxPatch((0.60, 0.48), 0.18, 0.46, boxstyle="round,pad=0.02",
-                                     facecolor='#f0f0f0', edgecolor='#555555', linewidth=1.5)
+    # ------------------ Router 2 ------------------
+    rect_r2 = patches.FancyBboxPatch((0.60, 0.44), 0.18, 0.48, boxstyle="round,pad=0.015",
+                                     facecolor='#f5f5f5', edgecolor='#444444', linewidth=1.5)
     ax.add_patch(rect_r2)
-    ax.text(0.69, 0.90, "Router 2 (r2)\nIP Forwarding", ha='center', va='top',
-            fontweight='bold', color='#333333', fontsize=10)
-    ax.text(0.69, 0.72, "veth-r2b: 10.0.2.2/30\nveth-r2r: 10.0.3.1/24\nveth-r2c: 10.0.4.1/24", ha='center', va='center', fontsize=8)
+    ax.text(0.69, 0.88, "Router 2 (r2)\nIP Forwarding", ha='center', va='center',
+            fontweight='bold', color='#222222', fontsize=9.5)
+    ax.text(0.69, 0.63, "Interfaces:\n• veth-r2b: 10.0.2.2/30\n• veth-r2r: 10.0.3.1/24\n• veth-r2c: 10.0.4.1/24",
+            ha='center', va='center', bbox=dict(boxstyle="square,pad=0.3", facecolor='white', edgecolor='#cccccc'), fontsize=7.8)
 
-    # subnet c (relay dmz)
-    rect_c = patches.FancyBboxPatch((0.82, 0.52), 0.16, 0.42, boxstyle="round,pad=0.02",
-                                    facecolor='#fff2e6', edgecolor='#ff7f0e', linewidth=1.5)
+    # ------------------ Subnet C: Relay DMZ ------------------
+    rect_c = patches.FancyBboxPatch((0.80, 0.44), 0.18, 0.48, boxstyle="round,pad=0.015",
+                                    facecolor='#fff3e0', edgecolor='#ef6c00', linewidth=1.5)
     ax.add_patch(rect_c)
-    ax.text(0.90, 0.90, "Subnet C (DMZ)\n10.0.3.0/24", ha='center', va='top',
-            fontweight='bold', color='#ff7f0e', fontsize=9.5)
-    ax.text(0.90, 0.68, "relay (10.0.3.2)\nPlain: :9999\nTLS: :9998\nE2E: :9997", ha='center', va='center',
-            bbox=dict(boxstyle="square,pad=0.3", facecolor='white', edgecolor='#ff7f0e'), fontsize=8.5)
+    ax.text(0.89, 0.88, "Subnet C (DMZ)\n10.0.3.0/24", ha='center', va='center',
+            fontweight='bold', color='#ef6c00', fontsize=9.5)
+    ax.text(0.89, 0.63, "relay (10.0.3.2)\nPlaintext: TCP :9999\nTLS 1.3: TCP :9998\nZero-Trust: TCP :9997",
+            ha='center', va='center', bbox=dict(boxstyle="square,pad=0.35", facecolor='white', edgecolor='#ef6c00'), fontsize=8.0)
 
-    # subnet d (observer tap)
-    rect_d = patches.FancyBboxPatch((0.60, 0.04), 0.38, 0.36, boxstyle="round,pad=0.02",
-                                    facecolor='#f3e8f8', edgecolor='#9467bd', linewidth=1.5)
+    # ------------------ Subnet D: Observer Tap ------------------
+    rect_d = patches.FancyBboxPatch((0.50, 0.03), 0.48, 0.32, boxstyle="round,pad=0.015",
+                                    facecolor='#f3e5f5', edgecolor='#7b1fa2', linewidth=1.5)
     ax.add_patch(rect_d)
-    ax.text(0.79, 0.35, "Subnet D: 10.0.4.0/24 (Malicious Observer Tap)", ha='center', va='top',
-            fontweight='bold', color='#9467bd', fontsize=9.5)
-    ax.text(0.79, 0.16, "observer (10.0.4.2)\ntshark promiscuous packet sniffing\neavesdropping & tampering adversary",
-            ha='center', va='center', bbox=dict(boxstyle="square,pad=0.3", facecolor='white', edgecolor='#9467bd'), fontsize=8.5)
+    ax.text(0.74, 0.28, "Subnet D: 10.0.4.0/24 (Malicious Observer Tap)", ha='center', va='center',
+            fontweight='bold', color='#7b1fa2', fontsize=9.2)
+    ax.text(0.74, 0.13, "observer (10.0.4.2/24)\ntshark promiscuous packet sniffing & MitM tap\nEvaluates: Eavesdropping & Tampering Resistance",
+            ha='center', va='center', bbox=dict(boxstyle="square,pad=0.3", facecolor='white', edgecolor='#7b1fa2'), fontsize=7.8)
 
-    # connect r1 and br0
-    ax.annotate('', xy=(0.36, 0.71), xytext=(0.31, 0.71),
-                arrowprops=dict(arrowstyle='<->', color='#333333', lw=1.5))
-    # connect r2 and relay
-    ax.annotate('', xy=(0.82, 0.71), xytext=(0.78, 0.71),
-                arrowprops=dict(arrowstyle='<->', color='#ff7f0e', lw=1.5))
-    # connect r2 and observer
-    ax.annotate('', xy=(0.69, 0.40), xytext=(0.69, 0.48),
-                arrowprops=dict(arrowstyle='<->', color='#9467bd', lw=1.5))
+    # ------------------ Clean Connecting Arrows ------------------
+    # Subnet A <-> Router 1
+    ax.annotate('', xy=(0.26, 0.68), xytext=(0.24, 0.68),
+                arrowprops=dict(arrowstyle='<->', color='#1f77b4', lw=1.6))
+    # Router 1 <-> WAN
+    ax.annotate('', xy=(0.44, 0.68), xytext=(0.42, 0.68),
+                arrowprops=dict(arrowstyle='-', color='#d32f2f', lw=1.6))
+    # WAN <-> Router 2
+    ax.annotate('', xy=(0.60, 0.68), xytext=(0.58, 0.68),
+                arrowprops=dict(arrowstyle='-', color='#d32f2f', lw=1.6))
+    # Router 2 <-> Relay
+    ax.annotate('', xy=(0.80, 0.68), xytext=(0.78, 0.68),
+                arrowprops=dict(arrowstyle='<->', color='#ef6c00', lw=1.6))
+    # Router 2 <-> Observer (Vertical)
+    ax.annotate('', xy=(0.69, 0.35), xytext=(0.69, 0.44),
+                arrowprops=dict(arrowstyle='<->', color='#7b1fa2', lw=1.6))
 
-    ax.set_title("Figure 1: Multi-Hop Virtual Network Topology & Addressing Architecture", pad=12, fontweight='bold')
+    ax.set_title("Figure 1: Multi-Hop Virtual Network Topology & Addressing Architecture", pad=12, fontweight='bold', fontsize=12)
     plt.tight_layout()
-    plt.savefig(os.path.join(FIGURES_DIR, "fig1_topology.png"))
+    plt.savefig(os.path.join(FIGURES_DIR, "fig1_topology.png"), bbox_inches='tight')
     plt.close()
-    print(":- generated fig1_topology.png")
+    print(":- generated fig1_topology.png ")
+    
 
 
 def plot_fig2_latency_box():
@@ -359,44 +375,68 @@ def plot_fig8_loss_degradation():
 
 
 def plot_fig9_security_threat_matrix():
-    # Figure 9: Security Threat & Adversary Resistance Heatmap
-    fig, ax = plt.subplots(figsize=(8.0, 4.5))
+    """Figure 9: Security Threat & Adversary Resistance Heatmap"""
+    fig, ax = plt.subplots(figsize=(10.5, 5.2))
 
     threats = [
-        "Passive Wiretap (Subnet D Observer)",
-        "In-Flight Payload Tampering",
-        "Compromised / Rogue Relay Server",
-        "Rogue Certificate Hostname Spoofing",
-        "Man-in-the-Middle Public Key Swap"
+        "1. Passive Wiretap (Subnet D Observer)",
+        "2. In-Flight Payload Bit-Flipping",
+        "3. Compromised / Rogue Relay Server",
+        "4. Rogue Certificate Hostname Spoofing",
+        "5. Man-in-the-Middle Public Key Swap"
     ]
-    modes = ["Plaintext", "Hop-by-Hop TLS 1.3", "Zero-Trust E2E"]
+    modes = [
+        "Insecure Plaintext\n(TCP/9999)",
+        "Hop-by-Hop TLS 1.3\n(TCP/9998)",
+        "Zero-Trust E2E\n(TCP/9997)"
+    ]
 
-    # 0 = Vulnerable (Red), 1 = Partially Protected (Yellow), 2 = Fully Secure (Green)
+    # Matrix: 0 = Vulnerable (Red), 1 = CA Dependent (Yellow), 2 = Secure (Green)
     matrix = np.array([
-        [0, 2, 2],  # passive wiretap
-        [0, 2, 2],  # in-flight tampering
-        [0, 0, 2],  # rogue relay
-        [0, 2, 2],  # cert spoofing
-        [0, 1, 2],  # key swap
+        [0, 2, 2],
+        [0, 2, 2],
+        [0, 0, 2],
+        [0, 2, 2],
+        [0, 1, 2],
     ])
 
-    cmap = matplotlib.colors.ListedColormap(['#e74c3c', '#f1c40f', '#2ecc71'])
-    cax = ax.matshow(matrix, cmap=cmap, alpha=0.85)
+    cmap = matplotlib.colors.ListedColormap(['#e57373', '#ffd54f', '#81c784'])
+    # using imshow with aspect='auto' prevents horizontal squishing
+    cax = ax.imshow(matrix, cmap=cmap, aspect='auto', alpha=0.92)
 
+    # text overlays inside each cell
     for i in range(len(threats)):
         for j in range(len(modes)):
             val = matrix[i, j]
-            text = "VULNERABLE" if val == 0 else ("DEPENDS ON CA" if val == 1 else "SECURE / DETECTED")
-            ax.text(j, i, text, ha='center', va='center', fontweight='bold',
-                    color='white' if val in [0, 2] else 'black', fontsize=8.5)
+            if val == 0:
+                text = "VULNERABLE"
+                tc = '#b71c1c'
+            elif val == 1:
+                text = "CA DEPENDENT"
+                tc = '#f57f17'
+            else:
+                text = "SECURE / PROTECTED"
+                tc = '#1b5e20'
 
+            ax.text(j, i, text, ha='center', va='center', fontweight='bold',
+                    color=tc, fontsize=9.5,
+                    bbox=dict(boxstyle="round,pad=0.25", facecolor='white', edgecolor=tc, alpha=0.85, linewidth=1.0))
+
+    # configure axes
     ax.set_xticks(range(len(modes)))
     ax.set_xticklabels(modes, fontweight='bold', fontsize=10)
     ax.set_yticks(range(len(threats)))
-    ax.set_yticklabels(threats, fontweight='bold', fontsize=9)
-    ax.set_title("Figure 9: Threat Model Resistance & Security Guarantee Matrix", fontweight='bold', pad=15)
+    ax.set_yticklabels(threats, fontweight='bold', fontsize=9.5)
+
+    # set gridlines between cells
+    ax.set_xticks(np.arange(-0.5, len(modes), 1), minor=True)
+    ax.set_yticks(np.arange(-0.5, len(threats), 1), minor=True)
+    ax.grid(which="minor", color="white", linestyle='-', linewidth=2.5)
+    ax.tick_params(which="minor", bottom=False, left=False)
+
+    ax.set_title("Figure 9: Threat Model Resistance & Security Guarantee Matrix", fontweight='bold', fontsize=12, pad=12)
     plt.tight_layout()
-    plt.savefig(os.path.join(FIGURES_DIR, "fig9_security_threat_matrix.png"))
+    plt.savefig(os.path.join(FIGURES_DIR, "fig9_security_threat_matrix.png"), bbox_inches='tight')
     plt.close()
     print(":- generated fig9_security_threat_matrix.png")
 
