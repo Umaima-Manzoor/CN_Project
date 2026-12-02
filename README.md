@@ -155,12 +155,7 @@ The 200 ms runs take the longest. Run on an otherwise idle machine.
 
 `results.csv` columns: `tcp_hs_ms`, `tls_hs_ms`, `e2e_hs_ms`, `tot_hs_ms` (setup time), `crypto_ovh_bytes` (E2E bytes added per message), `app_rtt_ms` (mean message RTT), `cpu_client_pct`, `cpu_server_pct`.
 
-## 7. Rebuild the report
-
-```bash
-python3 report/make_report.py
-libreoffice --headless --convert-to pdf --outdir report report/Technical_Report.docx
-```
+## 7. Make the report
 
 The script reads `experiments/results.csv` and `captures/screenshots/`, uses the logo at `report/fast_logo.jpg`, and writes the figures, `report/Technical_Report.md` and `report/Technical_Report.docx`. Make text changes in `make_report.py`, because rebuilding overwrites both report files.
 
